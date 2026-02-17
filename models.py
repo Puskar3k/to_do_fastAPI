@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 class Task(BaseModel):
-    id: int
+    id: int 
     title: str
     description: str
     completed: bool

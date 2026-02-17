@@ -5,6 +5,7 @@
 from fastapi import FastAPI
 import crud
 from models import Task
+import database_models 
 
 app=FastAPI()
 
