@@ -1,6 +1,9 @@
 #ill try to use this to seperate crud operations from main.py
 import models
 from fastapi import HTTPException
+import database_models
+import database
+
 
 products_pdt=[models.Task(id=1, title="Buy groceries", description="Buy milk, eggs, and bread", completed=False),
               models.Task(id=2, title="Walk the dog", description="Take the dog for a 30-minute walk", completed=True),
