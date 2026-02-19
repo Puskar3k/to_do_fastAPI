@@ -1,8 +1,9 @@
 #ill try to use this to seperate crud operations from main.py
 import models
-from fastapi import HTTPException
+from fastapi import HTTPException,Depends
 import database_models
 import database
+from sqlalchemy.orm import Session
 
 database_models.Base.metadata.create_all(bind=database.engine)
 
@@ -12,26 +13,47 @@ tasks_pdt=[models.Task(id=1, title="Buy groceries", description="Buy milk, eggs,
               models.Task(id=4, title="Exercise", description="Go for a 5km run", completed=True)
             ]
 
-db=database.Session_local()
-db.query()
+def get_db():
+    db=database.Session_local()
+    try:
+        yield db
+    finally:
+        db.close()
 
-def return_all_tasks():
-    return tasks_pdt
+def init_db():
+    db=database.Session_local()
+    count=db.query(database_models.Task).count()
+    if count==0:
+        for task in tasks_pdt:
+            db.add(database_models.Task(**task.model_dump()))
+        db.commit()
 
-def add_task(task:models.Task) -> models.Task:
-    tasks_pdt.append(task)
+init_db()
+
+def return_all_tasks(db : Session=Depends(get_db)):
+    return db.query(database_models.Task).all()
+
+def add_task(task:models.Task , db:Session=Depends(get_db)) -> models.Task:
+    db.add(database_models.Task(**task.model_dump()))
+    db.commit()
     return task
 
-def modify_task(task_id:int,task:models.Task):
-    for index,existing_task in enumerate(tasks_pdt):
-        if existing_task.id==task_id:
-            tasks_pdt[index]=task
-            return task
-    raise HTTPException(status_code=404,detail="Task isnt in the list")
+def modify_task(task_id:int,task:models.Task, db : Session=Depends(get_db)):
+    existing_task=db.query(database_models.Task).filter(database_models.Task.id==task_id).first()
+    if existing_task:
+        existing_task.title=task.title # type: ignore
+        existing_task.description=task.description #type: ignore
+        existing_task.completed=task.completed #type: ignore
+        db.commit()
+        return "product updated successfully!"
+    else:
+        raise HTTPException(status_code=404,detail="Task isnt in the list")
 
-def delete_task(task_id:int):
-    for index,existing_task in enumerate(tasks_pdt):
-        if existing_task.id==task_id:
-            del tasks_pdt[index]
-            return {"detail":"Task deleted successfully!"}
-    raise HTTPException(status_code=404,detail="Task isnt in the list")
+def delete_task(task_id:int , db : Session=Depends(get_db)):
+    existing_task=db.query(database_models.Task).filter(database_models.Task.id==task_id).first()
+    if existing_task:
+        db.delete(existing_task)
+        db.commit()
+        return {"detail":"Task deleted successfully!"}
+    else:
+        raise HTTPException(status_code=404,detail="Task isnt in the list")
