@@ -13,12 +13,7 @@ tasks_pdt=[models.Task(id=1, title="Buy groceries", description="Buy milk, eggs,
               models.Task(id=4, title="Exercise", description="Go for a 5km run", completed=True)
             ]
 
-def get_db():
-    db=database.Session_local()
-    try:
-        yield db
-    finally:
-        db.close()
+
 
 def init_db():
     db=database.Session_local()
@@ -30,15 +25,23 @@ def init_db():
 
 init_db()
 
-def return_all_tasks(db : Session=Depends(get_db)):
-    return db.query(database_models.Task).all()
+def return_all_tasks(db:Session ):
+    db_tasks=db.query(database_models.Task).all()
+    return db_tasks
 
-def add_task(task:models.Task , db:Session=Depends(get_db)) -> models.Task:
+def return_a_task(task_id:int, db:Session):
+    db_task=db.query(database_models.Task).filter(database_models.Task.id==task_id).first()
+    if db_task:
+        return db_task
+    else:
+        raise HTTPException(status_code=404,detail="Task isnt in the list")
+
+def add_task(task:models.Task , db:Session) -> models.Task:
     db.add(database_models.Task(**task.model_dump()))
     db.commit()
     return task
 
-def modify_task(task_id:int,task:models.Task, db : Session=Depends(get_db)):
+def modify_task(task_id:int,task:models.Task, db : Session):
     existing_task=db.query(database_models.Task).filter(database_models.Task.id==task_id).first()
     if existing_task:
         existing_task.title=task.title # type: ignore
@@ -49,7 +52,7 @@ def modify_task(task_id:int,task:models.Task, db : Session=Depends(get_db)):
     else:
         raise HTTPException(status_code=404,detail="Task isnt in the list")
 
-def delete_task(task_id:int , db : Session=Depends(get_db)):
+def delete_task(task_id:int , db : Session):
     existing_task=db.query(database_models.Task).filter(database_models.Task.id==task_id).first()
     if existing_task:
         db.delete(existing_task)
